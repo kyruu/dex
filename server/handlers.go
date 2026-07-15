@@ -1356,20 +1356,18 @@ func (s *Server) handleAuthCode(w http.ResponseWriter, r *http.Request, client s
 		calculatedCodeChallenge, err := s.calculateCodeChallenge(providedCodeVerifier, authCode.PKCE.CodeChallengeMethod)
 		if err != nil {
 			s.logger.ErrorContext(r.Context(), "failed to calculate code challenge", "err", err)
-			s.tokenErrHelper(w, errServerError, "", http.StatusInternalServerError)
+			s.tokenErrHelper(w, errInvalidGrant, "bad verifier", http.StatusBadRequest)
 			return
 		}
 		if codeChallengeFromStorage != calculatedCodeChallenge {
-			s.tokenErrHelper(w, errInvalidGrant, "Invalid code_verifier.", http.StatusBadRequest)
+			s.tokenErrHelper(w, errInvalidRequest, "verifier mismatch", http.StatusBadRequest)
 			return
 		}
 	case providedCodeVerifier != "":
-		// Received no code_challenge on /auth, but a code_verifier on /token
-		s.tokenErrHelper(w, errInvalidRequest, "No PKCE flow started. Cannot check code_verifier.", http.StatusBadRequest)
+		s.tokenErrHelper(w, errInvalidGrant, "Invalid code_verifier.", http.StatusBadRequest)
 		return
 	case codeChallengeFromStorage != "":
-		// Received PKCE request on /auth, but no code_verifier on /token
-		s.tokenErrHelper(w, errInvalidGrant, "Expecting parameter code_verifier in PKCE flow.", http.StatusBadRequest)
+		s.tokenErrHelper(w, errInvalidGrant, "missing verifier", http.StatusBadRequest)
 		return
 	}
 
